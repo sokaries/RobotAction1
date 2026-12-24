@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Лабораторная: Анимация и Post-Processing — robotaction</title>
+
+  <!-- Убирает 404 favicon.ico из консоли -->
+  <link rel="icon" href="data:,">
+
+  <!-- Полифилл import maps для Safari -->
+  <script async src="https://ga.jspm.io/npm:es-module-shims@1.7.1/dist/es-module-shims.js"></script>
+
+  <!-- Import map: 'three' ведёт на shim, 'three-real' — на настоящий Three.js -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./three-shim.js",
+      "three-real": "https://cdn.jsdelivr.net/npm/three@^0.183.0/build/three.module.min.js"
+    }
+  }
+  </script>
+
+  <!-- Модульная версия model-viewer (без встроенного three) -->
+  <script type="module"
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer/dist/model-viewer-module.min.js"></script>
+
+  <!-- Аддон post-processing эффектов -->
+  <script type="module"
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer-effects/dist/model-viewer-effects.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #1a1d24;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1rem 1rem;
+    }
+
+    header h1 {
+      margin: 0 0 .4rem;
+      font-size: 1.6rem;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1rem 3rem;
+    }
+
+    section {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,.35);
+    }
+
+    section h2 {
+      margin: 0 0 .25rem;
+      font-size: 1.2rem;
+    }
+
+    section .subtitle {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    section .subtitle code {
+      background: #111;
+      padding: .1rem .35rem;
+      border-radius: 5px;
+      font-size: .85em;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 60vh;
+      min-height: 360px;
+      background: #14171d;
+      border-radius: 12px;
+      --poster-color: transparent;
+      --progress-bar-color: var(--accent);
+      --progress-bar-height: 3px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .5rem;
+      margin-top: 1rem;
+    }
+
+    button {
+      padding: .55rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: .95rem;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+
+    button:hover { background: var(--accent-hover); }
+
+    button.secondary {
+      background: #374151;
+    }
+    button.secondary:hover { background: #4b5563; }
+
+    .controls label {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .45rem .85rem;
+      background: #111827;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .9rem;
+      user-select: none;
+    }
+
+    .controls input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    .status {
+      text-align: center;
+      margin-top: .75rem;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    .status strong { color: var(--accent); }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Лабораторная работа: анимация и post-processing</h1>
+    <p>Модель <strong>robotaction</strong> · клипы <code>action1</code> и <code>action2</code></p>
+  </header>
+
+  <main>
+
+    <!-- ============================================================
+         1. АВТОЗАПУСК (AUTOPLAY)
+         ============================================================ -->
+    <section id="autoplay-section">
+      <h2>1. Автозапуск анимации</h2>
+      <p class="subtitle">
+        Атрибут <code>autoplay</code> + <code>animation-name="action1"</code>.
+        Кнопки ниже переключают клипы вручную.
+      </p>
+
+      <model-viewer
+        id="autoplayViewer"
+        src="models/robotaction.glb"
+        alt="Анимированная модель robotaction"
+        autoplay
+        animation-name="action1"
+        camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1"
+        environment-image="neutral"
+        exposure="1">
+      </model-viewer>
+
+      <div class="controls">
+        <button id="btnAction1">▶ action1</button>
+        <button id="btnAction2" class="secondary">▶ action2</button>
+      </div>
+      <div class="status">Текущий клип: <strong id="autoplayCurrent">action1</strong></div>
+    </section>
+
+    <!-- ============================================================
+         2. CROSSFADE (автопереключение каждые 4,5 секунды)
+         ============================================================ -->
+    <section id="crossfade-section">
+      <h2>2. Автоматический переход между клипами (crossfade)</h2>
+      <p class="subtitle">
+        <code>animation-crossfade-duration="500"</code> — плавное смешивание 500 мс.
+        Клипы меняются каждые <strong>4,5 секунды</strong>.
+      </p>
+
+      <model-viewer
+        id="crossfadeViewer"
+        src="models/robotaction.glb"
+        alt="Анимированная модель robotaction с crossfade"
+        autoplay
+        animation-name="action1"
+        animation-crossfade-duration="500"
+        camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1"
+        environment-image="neutral"
+        exposure="1">
+      </model-viewer>
+
+      <div class="status">Текущий клип: <strong id="crossfadeCurrent">action1</strong></div>
+    </section>
+
+    <!-- ============================================================
+         3. POST-PROCESSING (комбинирование эффектов)
+         ============================================================ -->
+    <section id="effects-section">
+      <h2>3. Post-Processing эффекты</h2>
+      <p class="subtitle">
+        <code>&lt;effect-composer&gt;</code> + комбинирование эффектов через
+        <code>blend-mode</code> (<code>default</code> / <code>skip</code>).
+        Color Grade включён по умолчанию — он восстанавливает ACES Filmic tonemapping.
+      </p>
+
+      <model-viewer
+        id="effectsViewer"
+        src="models/robotaction.glb"
+        alt="Анимированная модель robotaction с эффектами"
+        autoplay
+        animation-name="action1"
+        camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1"
+        environment-image="neutral"
+        exposure="1"
+        scale="0.5 0.5 0.5">
+
+        <effect-composer render-mode="quality" msaa="8">
+          <outline-effect color="blue" blend-mode="skip"></outline-effect>
+          <ssao-effect blend-mode="skip"></ssao-effect>
+          <glitch-effect blend-mode="skip"></glitch-effect>
+          <smaa-effect blend-mode="skip"></smaa-effect>
+          <bloom-effect blend-mode="skip"></bloom-effect>
+          <pixelate-effect granularity="5" blend-mode="skip"></pixelate-effect>
+          <color-grade-effect blend-mode="default"></color-grade-effect>
+        </effect-composer>
+      </model-viewer>
+
+      <div class="controls">
+        <label><input type="checkbox" id="fx-outline">   Outline</label>
+        <label><input type="checkbox" id="fx-ssao">      SSAO</label>
+        <label><input type="checkbox" id="fx-glitch">    Glitch</label>
+        <label><input type="checkbox" id="fx-smaa">      SMAA</label>
+        <label><input type="checkbox" id="fx-bloom">     Bloom</label>
+        <label><input type="checkbox" id="fx-pixelate">  Pixelate</label>
+        <label><input type="checkbox" id="fx-colorgrade" checked> Color Grade</label>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Лабораторная работа · Blender 5.3 + &lt;model-viewer&gt; · 2026
+  </footer>
+
+  <!-- ============================================================
+       СКРИПТЫ
+       ============================================================ -->
+  <script type="module">
+    /* ---------- 1. AUTOPLAY: ручное переключение клипов ---------- */
+    const autoplayViewer = document.querySelector('#autoplayViewer');
+    const autoplayCurrent = document.querySelector('#autoplayCurrent');
+
+    function playClip(viewer, name, labelEl) {
+      viewer.animationName = name;
+      viewer.currentTime = 0;                 // сброс на первый кадр
+      viewer.play({ repetitions: Infinity }); // зацикливаем
+      if (labelEl) labelEl.textContent = name;
+    }
+
+    document.querySelector('#btnAction1').addEventListener('click', () => {
+      playClip(autoplayViewer, 'action1', autoplayCurrent);
+    });
+
+    document.querySelector('#btnAction2').addEventListener('click', () => {
+      playClip(autoplayViewer, 'action2', autoplayCurrent);
+    });
+
+    /* ---------- 2. CROSSFADE: переключение каждые 4,5 секунды ---------- */
+    const crossfadeViewer = document.querySelector('#crossfadeViewer');
+    const crossfadeCurrent = document.querySelector('#crossfadeCurrent');
+
+    const CROSSFADE_INTERVAL_MS = 4500; // 4,5 секунды
+
+    setInterval(() => {
+      const next =
+        crossfadeViewer.animationName === 'action1' ? 'action2' : 'action1';
+      // model-viewer сам выполнит плавный crossfade (500 мс)
+      crossfadeViewer.animationName = next;
+      crossfadeCurrent.textContent = next;
+    }, CROSSFADE_INTERVAL_MS);
+
+    /* ---------- 3. POST-PROCESSING: включение/выключение эффектов ---------- */
+    const effectsViewer = document.querySelector('#effectsViewer');
+    const effectComposer = effectsViewer.querySelector('effect-composer');
+    const effects = effectComposer.children;
+
+    // Порядок эффектов в <effect-composer> совпадает с порядком чекбоксов:
+    // outline, ssao, glitch, smaa, bloom, pixelate, color-grade
+    const checkboxIds = [
+      'fx-outline', 'fx-ssao', 'fx-glitch', 'fx-smaa',
+      'fx-bloom', 'fx-pixelate', 'fx-colorgrade'
+    ];
+
+    checkboxIds.forEach((id, i) => {
+      const checkbox = document.querySelector('#' + id);
+      const effect = effects[i];
+
+      checkbox.addEventListener('change', (e) => {
+        // default — эффект активен, skip — отключён
+        effect.blendMode = e.target.checked ? 'default' : 'skip';
+      });
+    });
+  </script>
+
+</body>
+</html>
